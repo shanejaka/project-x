@@ -7,39 +7,79 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+    <style>
+        /* တိုင်မပတ်အောင် ဇယားကွက်ကို အရောင်စုံနဲ့ သေသေချာချာ ခွဲခြားပေးမယ့် CSS */
+        .table-modern { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; }
+        .table-modern th { background: #4f46e5; color: white; padding: 16px 20px; text-align: left; font-weight: 600; }
+        .table-modern td { padding: 18px 20px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        
+        /* အော်ဒါအခြေအနေအလိုက် လိုင်းတစ်ခုလုံးကို အရောင်ခွဲတာ */
+        .row-pending { background-color: #fffbeb; border-left: 5px solid #f59e0b; } /* မပို့ရသေးရင် ဝါကျင့်ကျင့်ရောင် */
+        .row-completed { background-color: #f0fdf4; border-left: 5px solid #16a34a; opacity: 0.85; } /* ပြီးသွားရင် အစိမ်းဖျော့ */
+        
+        .customer-card { display: flex; flex-direction: column; gap: 4px; }
+        .cust-name { font-weight: 700; color: #1f2937; font-size: 1.05rem; }
+        .cust-meta { font-size: 0.88rem; color: #4b5563; display: flex; align-items: center; gap: 6px; }
+        
+        .order-id-badge { background: #1e1b4b; color: #e0e7ff; padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
+        .price-tag { font-weight: 700; color: #b45309; }
+        .row-completed .price-tag { color: #16a34a; }
+        
+        .action-flex-gap { display: flex; gap: 8px; align-items: center; }
+        .btn-action-done { background: #16a34a; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+        .btn-action-done:hover { background: #15803d; }
+        .btn-action-delete { background: #dc2626; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+        .btn-action-delete:hover { background: #b91c1c; }
+        .badge-completed-status { background: #dcfce7; color: #16a34a; padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 0.9rem; }
+    </style>
 </head>
 <body>
 
-    <div class="orders-container">
-        <div class="page-header">
-            <h2 class="page-title"><i class="bi bi-receipt-cutoff text-indigo"></i> Customer Incoming Orders</h2>
-            <div class="btn-group-links">
-                <a href="/" class="btn-utility"><i class="bi bi-shop"></i> View Shop</a>
-                <a href="/admin" class="btn-utility btn-dashboard"><i class="bi bi-grid-1x2-fill"></i> Control Dashboard</a>
+    <div class="orders-container" style="padding: 30px; max-width: 1400px; margin: 0 auto;">
+        <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h2 class="page-title" style="margin: 0; font-weight: 700; color: #111827;">
+                <i class="bi bi-receipt-cutoff" style="color: #4f46e5;"></i> Customer Incoming Orders
+            </h2>
+            <div class="btn-group-links" style="display: flex; gap: 12px;">
+                <a href="/" class="btn-utility" style="background: #f3f4f6; color: #1f2937; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                    <i class="bi bi-shop"></i> View Shop
+                </a>
+                <a href="/admin" class="btn-utility btn-dashboard" style="background: #4f46e5; color: white; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);">
+                    <i class="bi bi-grid-1x2-fill"></i> Control Dashboard
+                </a>
             </div>
         </div>
 
-        <div class="table-wrapper">
-            <table>
+        <div class="table-wrapper" style="box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); border-radius: 10px;">
+            <table class="table-modern">
                 <thead>
                     <tr>
                         <th style="width: 100px;">Order ID</th>
+                        <th style="width: 300px;">Customer Info</th>
                         <th>Purchased Items Summary</th>
-                        <th style="width: 150px;">Financial Total</th>
-                        <th style="width: 160px;">Date & Time</th>
-                        <th style="width: 180px; text-align: center;">Operations</th>
+                        <th style="width: 160px;">Financial Total</th>
+                        <th style="width: 180px;">Date & Time</th>
+                        <th style="width: 200px; text-align: center;">Operations</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for order in orders %}
-                    <tr class="{% if order.status == 'Done' %}row-completed{% endif %}">
+                    <tr class="{% if order.status == 'Done' %}row-completed{% else %}row-pending{% endif %}">
                         <td><span class="order-id-badge">#{{ order.id }}</span></td>
-                        <td><div class="items-summary-text">{{ order.items_summary }}</div></td>
+                        
+                        <td>
+                            <div class="customer-card">
+                                <span class="cust-name">{{ order.customer_name }}</span>
+                                <span class="cust-meta"><i class="bi bi-telephone text-primary"></i> {{ order.customer_phone }}</span>
+                                <span class="cust-meta" style="color: #6b7280;"><i class="bi bi-geo-alt text-danger"></i> {{ order.customer_address }}</span>
+                            </div>
+                        </td>
+                        
+                        <td><div class="items-summary-text" style="font-weight: 500; color: #374151;">{{ order.items_summary }}</div></td>
                         <td><span class="price-tag">{{ order.total_price }} MMK</span></td>
-                        <td><span class="timestamp-text">{{ order.date_ordered.strftime('%Y-%m-%d %H:%M') }}</span></td>
+                        <td><span class="timestamp-text" style="color: #6b7280; font-size: 0.9rem;">{{ order.date_ordered.strftime('%Y-%m-%d %H:%M') }}</span></td>
                         <td>
                             <div class="action-flex-gap justify-content-center">
-                                
                                 {% if order.status != 'Done' %}
                                 <a href="{{ url_for('complete_order', order_id=order.id) }}" class="btn-action-done">
                                     <i class="bi bi-check2-circle"></i> Done
@@ -50,17 +90,17 @@
                                 </span>
                                 {% endif %}
                                 
-                                <a href="{{ url_for('delete_order', order_id=order.id) }}" class="btn-action-delete" onclick="return confirm('sure');">
-                                    <i class="bi bi-trash3"></i> Dele
+                                <a href="{{ url_for('delete_order', order_id=order.id) }}" class="btn-action-delete" onclick="return confirm('ဖျက်မှာ သေချာပါသလား?');">
+                                    <i class="bi bi-trash3"></i> Delete
                                 </a>
                             </div>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="empty-state">
-                            <i class="bi bi-inbox"></i>
-                            <div>No customer transactions logs found in the database system.</div>
+                        <td colspan="6" class="empty-state" style="text-align: center; padding: 60px; color: #9ca3af; background: white;">
+                            <i class="bi bi-inbox" style="font-size: 3rem; display: block; margin-bottom: 10px; color: #d1d5db;"></i>
+                            <div style="font-weight: 500;">No customer transactions logs found in the database system.</div>
                         </td>
                     </tr>
                     {% endfor %}

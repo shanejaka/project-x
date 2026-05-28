@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import os
 from werkzeug.utils import secure_filename
+from flask_migrate import Migrate
 
 app=Flask(__name__)
 UPLOAD_FOLDER='static/images'
@@ -14,6 +15,7 @@ app.secret_key = 'ecommerce_secret_key_123'
 app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///shop.dp'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS']=False
 db=SQLAlchemy(app)
+migrate=Migrate(app,db)
 
 class Product(db.Model):
     id=db.Column(db.Integer, primary_key=True)
@@ -25,6 +27,9 @@ class Product(db.Model):
 
 class Order(db.Model):
     id=db.Column(db.Integer, primary_key=True)
+    customer_name = db.Column(db.String(100), nullable=False)
+    customer_phone = db.Column(db.String(20), nullable=False)
+    customer_address = db.Column(db.Text, nullable=False)
     items_summary = db.Column(db.Text, nullable=False)
     total_price = db.Column(db.Integer, nullable=False) 
     status= db.Column(db.String(20), default="Pending")
@@ -245,11 +250,21 @@ def remove_from_cart(product_id):
         session['cart'] = cart
     return redirect(url_for('view_cart'))
 
-@app.route('/checkout',methods=['POST'])
+@app.route('/checkout',methods=['POST','GET'])
 def checkout():
     if 'cart' not in session or not session['cart']:
         return " <h1> your cart is empty! </h1> <a herf='/'>go shopping</a>"
-    
+    if request.method == 'GET':
+        return render_template('checkout.html')
+    name = request.form.get('name')
+    phone = request.form.get('phone')
+    address = request.form.get('address')
+    print(f"DEBUG: Name={name}, Phone={phone}, Address={address}")
+
+    # 2. Data တွေ ရမရ စစ်ပါ
+    if not name or not phone or not address:
+        return "Error: Please fill in all shipping details!"
+
     grand_total = 0
     summary_list=[]
 
@@ -261,14 +276,56 @@ def checkout():
 
     items_summary = ",".join(summary_list)
 
-    new_order = Order(items_summary=items_summary , total_price=grand_total)
+    new_order = Order(
+        customer_name=name, 
+        customer_phone=phone, 
+        customer_address=address,
+        items_summary=items_summary, 
+        total_price=grand_total
+    )
     db.session.add(new_order)
     db.session.commit()
 
     session.pop('cart', None)
 
     return f"<h1>🎉 Order Placed Successfully!</h1><p>Total Paid: {grand_total} MMK</p><a href='/'>Back to Shop</a>"
+# ၁။ Shipping Info ဖြည့်ဖို့ စာမျက်နှာကို ပြပေးတဲ့ Route
+@app.route('/checkout', methods=['GET'])
+def checkout_page():
+    if 'cart' not in session or not session['cart']:
+        return redirect(url_for('home'))
+    return render_template('checkout.html')
 
+# ၂။ Shipping Info ဖြည့်ပြီး Confirm နှိပ်လိုက်ရင် အလုပ်လုပ်မယ့် Route
+@app.route('/process_checkout', methods=['POST'])
+def process_checkout():
+    # ဒီနေရာမှာ Form ကလာတဲ့ Data တွေကို ယူမယ်
+    name = request.form.get('name')
+    phone = request.form.get('phone')
+    address = request.form.get('address')
+    
+    # Order စာရင်းတွက်ချက်ခြင်း (Logic အဟောင်းအတိုင်း)
+    grand_total = 0
+    summary_list = []
+    for p_id, quantity in session['cart'].items():
+        product = Product.query.get(int(p_id))
+        if product:
+            grand_total += product.price * quantity
+            summary_list.append(f"{product.name} (x{quantity})")
+    
+    # Database ထဲ သိမ်းမယ်
+    new_order = Order(
+        customer_name=name,
+        customer_phone=phone,
+        customer_address=address,
+        items_summary=",".join(summary_list),
+        total_price=grand_total
+    )
+    db.session.add(new_order)
+    db.session.commit()
+    
+    session.pop('cart', None)
+    return "<h1>🎉 Order Placed Successfully!</h1><a href='/'>Back to Shop</a>"
 @app.route('/orders')
 def view_order():
 
@@ -288,7 +345,13 @@ if __name__ == "__main__":
             p1 = Product(name="Mechanical Keyboard", price=45000, description="RGB lighting", category="Keyboards",image_url="images/p1.jfif")
             p2 = Product(name="Gaming Mouse", price=25000, description="High precision", category="Keyboards",image_url="images/p1.jfif")
             p3 = Product(name="Wireless Headset", price=60000, description="Noise cancelling wireless headset.",category="Keyboards", image_url="images/p1.jfif")
-            db.session.add_all([p1, p2,p3])
+            p4 = Product(name="Mechanical Keyboard", price=45000, description="RGB lighting", category="Keyboards",image_url="images/p1.jfif")
+            p2 = Product(name="Gaming Mouse", price=25000, description="High precision", category="Keyboards",image_url="images/p1.jfif")
+            p5 = Product(name="Wireless Headset", price=60000, description="Noise cancelling wireless headset.",category="Keyboards", image_url="images/p1.jfif")
+            p6 = Product(name="Mechanical Keyboard", price=45000, description="RGB lighting", category="Keyboards",image_url="images/p1.jfif")
+            p7 = Product(name="Gaming Mouse", price=25000, description="High precision", category="Keyboards",image_url="images/p1.jfif")
+            p8 = Product(name="Wireless Headset", price=60000, description="Noise cancelling wireless headset.",category="Keyboards", image_url="images/p1.jfif")
+            db.session.add_all([p1, p2,p3,p4,p5,p6,p7,p8])
             db.session.commit()
             print("🌟 done!")
           else:
