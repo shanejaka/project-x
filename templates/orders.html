@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Orders - Control Panel</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+</head>
+<body>
+
+    <div class="orders-container">
+        <div class="page-header">
+            <h2 class="page-title"><i class="bi bi-receipt-cutoff text-indigo"></i> Customer Incoming Orders</h2>
+            <div class="btn-group-links">
+                <a href="/" class="btn-utility"><i class="bi bi-shop"></i> View Shop</a>
+                <a href="/admin" class="btn-utility btn-dashboard"><i class="bi bi-grid-1x2-fill"></i> Control Dashboard</a>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 100px;">Order ID</th>
+                        <th>Purchased Items Summary</th>
+                        <th style="width: 150px;">Financial Total</th>
+                        <th style="width: 160px;">Date & Time</th>
+                        <th style="width: 180px; text-align: center;">Operations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr class="{% if order.status == 'Done' %}row-completed{% endif %}">
+                        <td><span class="order-id-badge">#{{ order.id }}</span></td>
+                        <td><div class="items-summary-text">{{ order.items_summary }}</div></td>
+                        <td><span class="price-tag">{{ order.total_price }} MMK</span></td>
+                        <td><span class="timestamp-text">{{ order.date_ordered.strftime('%Y-%m-%d %H:%M') }}</span></td>
+                        <td>
+                            <div class="action-flex-gap justify-content-center">
+                                
+                                {% if order.status != 'Done' %}
+                                <a href="{{ url_for('complete_order', order_id=order.id) }}" class="btn-action-done">
+                                    <i class="bi bi-check2-circle"></i> Done
+                                </a>
+                                {% else %}
+                                <span class="badge-completed-status">
+                                    <i class="bi bi-patch-check-fill"></i> Completed
+                                </span>
+                                {% endif %}
+                                
+                                <a href="{{ url_for('delete_order', order_id=order.id) }}" class="btn-action-delete" onclick="return confirm('sure');">
+                                    <i class="bi bi-trash3"></i> Dele
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <div>No customer transactions logs found in the database system.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

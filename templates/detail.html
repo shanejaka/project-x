@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} - Details</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/detail.css') }}">
+</head>
+<body>
+
+    <div class="container py-5" style="max-width: 1100px;">
+        
+        <div class="row detail-wrapper g-5 align-items-center">
+            
+            <div class="col-md-6">
+                <div class="image-box">
+                    <img src="{{ url_for('static', filename=product.image_url) }}" alt="{{ product.name }}">
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                
+                <div class="status-badge">
+                    <div class="pulse-dot"></div>
+                    <span>In Stock / Ready to Ship</span>
+                </div>
+                
+                <h1 class="product-title">{{ product.name }}</h1>
+                <div class="product-price">{{ product.price }} <span style="font-size: 1.1rem; font-weight: 500; color: var(--text-muted);">MMK</span></div>
+                
+                <p class="product-desc">{{ product.description }}</p>
+                
+                <hr style="border-color: var(--border-color); margin-bottom: 30px;">
+                
+                <div class="d-flex gap-3">
+                    <a href="/" class="btn-back">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                    
+                    <a href="{{ url_for('add_to_cart', product_id=product.id) }}" class="btn-add-cart">
+                        <i class="bi bi-cart-plus-fill"></i> Add to Shopping Bag
+                    </a>
+                </div>
+                
+            </div>
+        </div>
+        
+    </div>
+
+</body>
+</html>
